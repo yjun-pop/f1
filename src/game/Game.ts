@@ -38,6 +38,7 @@ export class Game {
   private paused=false;private changingCircuit=false;private previous=performance.now();private accumulator=0;
   private shadows=new ShadowBudget();private sceneAge=Infinity;private scenePosition=new THREE.Vector3(Infinity,0,0);private hudAge=Infinity;private hudStamp='';private renderAge=Infinity;private renderStamp='';
   constructor(container:HTMLElement,hudRoot:HTMLElement,options:{teammate?:OpponentIdentity;appearance?:CarIdentity;circuit?:CircuitId;autoStart?:boolean;transmission?:TransmissionMode;audioContext?:AudioContext;totalLaps?:number;opponentCount?:number;flyingStart?:boolean;career?:{hudMode?:'training'|'assessment'|'traffic'|'practice'|'race';guidance?:boolean;tutorial?:{lesson:number;update:(state:TutorialStatus)=>void};sample:(s:DrivingSample)=>void;exit:()=>void;reset:()=>void}}={}){
+    if(new URLSearchParams(window.location.search).get('perf')==='1')this.frameTimes=[];
     this.careerHooks=options.career;hudRoot.dataset.mode=options.career?.hudMode??'race';
     this.renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});this.renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.7));this.renderer.setSize(window.innerWidth,window.innerHeight);this.renderer.outputColorSpace=THREE.SRGBColorSpace;this.renderer.toneMapping=THREE.ACESFilmicToneMapping;this.renderer.toneMappingExposure=.95;this.renderer.shadowMap.enabled=true;this.renderer.shadowMap.type=THREE.PCFSoftShadowMap;container.appendChild(this.renderer.domElement);
     let savedGraphics:unknown;try{savedGraphics=localStorage.getItem('apex-graphics-quality');}catch{}
@@ -63,7 +64,10 @@ export class Game {
     const unlockAudio=()=>this.audio.unlock([this.vehicle,...this.race.opponents.map(o=>o.car)]);
     window.addEventListener('apex-settings-change',()=>{
       const settings=readSettings();this.audio.setVolume(settings.volume);this.feedback.strength=settings.motion;
-      this.selectGraphics(settings.graphics);if(this.academy)this.vehicle.setTransmissionMode('auto');else this.selectTransmission(settings.transmission);
+      if(this.graphics.mode!==settings.graphics)this.selectGraphics(settings.graphics);
+      const mode=this.academy?'auto':settings.transmission;
+      if(this.vehicle.transmission.mode!==mode){this.vehicle.setTransmissionMode(mode);this.hud.setTransmissionMode(mode);}
+      this.renderAge=Infinity;
     });
     window.addEventListener('pointerdown',unlockAudio);window.addEventListener('keydown',unlockAudio);
     window.addEventListener('resize',()=>{this.applyGraphics();this.cockpit.resize();});
@@ -104,12 +108,21 @@ export class Game {
   }
   private pause(){if(this.race.state==='racing'||this.race.state==='countdown'){this.paused=true;this.audio.silence();this.accumulator=0;this.input.clear();}}
   private resume(){if(this.academy?.phase==='failed'||this.academy?.done)return;this.paused=false;this.accumulator=0;this.previous=performance.now();this.input.clear();}
-  private restart(){this.careerGuide=undefined;this.careerGuideAge=Infinity;this.careerHooks?.reset();this.audio.silence();this.feedback.reset();this.vehicle.reset();this.race.reset();if(this.academy){this.academy.reset();this.race.state='racing';this.tutorialStamp='';}this.renderPose.capture(this.vehicle);this.race.opponents.forEach((o,i)=>this.rivalPoses[i].capture(o.car));this.paused=false;this.accumulator=0;this.input.clear();}
+  private restart(){this.renderAge=Infinity;this.careerGuide=undefined;this.careerGuideAge=Infinity;this.careerHooks?.reset();this.audio.silence();this.feedback.reset();this.vehicle.reset();this.race.reset();if(this.academy){this.academy.reset();this.race.state='racing';this.tutorialStamp='';}this.renderPose.capture(this.vehicle);this.race.opponents.forEach((o,i)=>this.rivalPoses[i].capture(o.car));this.paused=false;this.accumulator=0;this.input.clear();}
   private pollWheel(){if(this.input.poll()||this.input.wheel.configuring)this.pause();}
+  private frameTimes?:number[];
   private frame=(now:number)=>{
     if(this.changingCircuit)return;
     const elapsed=(now-this.previous)/1000,dt=Math.max(0,Math.min(elapsed,.04));this.previous=now;
     this.pollWheel();
+    if(this.frameTimes&&this.race.state==='racing'&&!this.paused&&elapsed>0){
+      this.frameTimes.push(elapsed*1000);
+      if(this.frameTimes.length===240){
+        const times=this.frameTimes.sort((a,b)=>a-b);
+        console.info('[APEX frame ms]',{circuit:this.track.circuit.id,tier:this.graphics.tier,scale:this.graphics.renderScale,median:times[119],p95:times[227],p99:times[237],over33ms:times.filter(ms=>ms>1000/30).length});
+        times.length=0;
+      }
+    }
     if(document.querySelector('dialog[open]:not([data-academy-result])')){this.input.clear();this.pause();}
     const tutorialResult=this.academy?.phase==='success'||this.academy?.phase==='failed';
     if(!tutorialResult){
@@ -119,7 +132,11 @@ export class Game {
     if(this.input.consume('KeyM'))this.audio.toggleMute();
     if(!this.academy&&this.input.consume('KeyT'))this.selectTransmission(this.vehicle.transmission.mode==='auto'?'manual':'auto');
     if(this.academy||this.paused||this.race.state!=='racing'){this.input.consume('KeyQ');this.input.consume('KeyE');this.input.consume('KeyF');}
-    if(this.input.consume('KeyG'))this.line.toggle();if(this.input.consume('KeyC'))this.cockpit.toggle();
+    if(this.input.consume('KeyG')){this.line.toggle();this.renderAge=Infinity;}if(this.input.consume('KeyC'))this.cockpit.toggle();
+    }
+    // Keep input polling live, but reuse the last canvas until the view changes.
+    if((this.paused||this.race.state==='finished')&&this.renderAge===0&&this.renderStamp===`${this.race.state}/${this.paused}/${this.cockpit.mode}`){
+      requestAnimationFrame(this.frame);return;
     }
     if(this.careerHooks?.guidance&&!this.paused){this.careerGuideAge+=dt;if(this.careerGuideAge>=.12){this.careerGuideAge=0;const next=this.track.nextSection(this.vehicle.progress),current=this.track.sections.filter(s=>s.progress<=this.vehicle.progress).at(-1)??this.track.sections.at(-1)!,guidance=this.line.planner.guidance(this.vehicle.progress,this.vehicle.speed,this.vehicle.offRoad,1400);this.careerGuide={section:next.number,currentSection:current.number,sinceSection:((this.vehicle.progress-current.progress+1)%1)*this.track.length,distance:((next.progress-this.vehicle.progress+1)%1)*this.track.length,targetKmh:Math.round(guidance.target*3.6),brakeDistance:guidance.cue?.distance??null};}}
     if(!this.paused){this.accumulator+=dt;while(this.accumulator>=1/120){this.renderPose.capture(this.vehicle);this.race.opponents.forEach((o,i)=>this.rivalPoses[i].capture(o.car));if(this.academy){this.academy.step(1/120,this.input);if(this.academy.phase!=='waiting'&&this.academy.phase!=='failed')this.race.elapsed+=1/120;}else{if(this.race.state==='racing'){this.race.prepareAerodynamics(this.vehicle);this.vehicle.update(1/120,this.input);}this.race.update(1/120,this.vehicle);}this.accumulator-=1/120;if(!this.academy&&this.careerHooks&&(this.race.state==='racing'||this.race.state==='finished')){this.careerHooks.sample({dt:1/120,elapsed:this.race.elapsed,speed:this.vehicle.speed,throttle:this.vehicle.throttle,brake:this.vehicle.brake,steer:this.vehicle.steer,offRoad:this.vehicle.offRoad,impacts:this.vehicle.impactSerial,distance:this.vehicle.distance,finished:this.race.state==='finished',position:this.race.position,fieldSize:this.race.fieldSize,guide:this.careerGuide,classification:this.race.state==='finished'?this.race.classification:undefined,bestLap:this.race.state==='finished'?(this.race.classification.find(r=>r.id==='PLAYER')?.best??0):0});if(this.changingCircuit)break;}}}
@@ -150,7 +167,13 @@ export class Game {
     this.renderAge+=dt;
     const live=!this.paused&&(this.race.state==='racing'||this.race.state==='countdown');
     if(live||this.renderAge>=.1||hudStamp!==this.renderStamp){
-      this.renderer.render(this.scene,this.cockpit.camera);this.mirror.render(this.vehicle,live?dt:0,pose);this.renderAge=0;this.renderStamp=hudStamp;
+      this.renderer.render(this.scene,this.cockpit.camera);
+      // The main pass has just updated every world matrix. Only the mirror camera moves.
+      const autoUpdate=this.scene.matrixWorldAutoUpdate;
+      this.scene.matrixWorldAutoUpdate=false;
+      try{this.mirror.render(this.vehicle,live?dt:0,pose);}
+      finally{this.scene.matrixWorldAutoUpdate=autoUpdate;}
+      this.renderAge=0;this.renderStamp=hudStamp;
     }
     requestAnimationFrame(this.frame);
   };

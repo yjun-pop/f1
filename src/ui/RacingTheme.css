@@ -99,3 +99,21 @@ dialog.settings-dialog .settings-content{scrollbar-gutter:stable}.settings-dialo
 @media(max-width:600px){dialog.settings-dialog .settings-tabs{overflow-x:auto;scrollbar-width:none}dialog.settings-dialog .settings-tabs [role=tab]{white-space:nowrap;padding:10px 12px;flex:1}dialog.settings-dialog .setting-row{padding-right:0;padding-bottom:48px}dialog.settings-dialog .setting-row .setting-reset{top:auto;bottom:12px}.pause-shade .pause-panel{padding:22px}}
 
 .settings-auto-save{font-size:12px;color:#91c9b2;letter-spacing:0}.setting-help{font-size:12px;color:#aabfce;margin:8px 0 20px}.setting-help summary{cursor:pointer;min-height:30px;align-content:center}.setting-help p{margin:6px 0;max-width:60ch}.setting-row .setting-help{margin-bottom:0}.settings-dialog .settings-content>.setting-help{margin-top:-12px;margin-bottom:24px}
+
+/* Shared interaction states for menus, race panels and career. */
+:is(.title-screen,#front-menu,.career-screen,.pause-panel,.race-session-panel,dialog) :is(button,a,summary,select,input):focus-visible{
+ outline:2px solid #c5eaff;outline-offset:3px;
+}
+:is(.title-screen,#front-menu,.career-screen,.pause-panel,.race-session-panel,dialog) button:disabled{cursor:default}
+:is(.career-screen,.race-session-panel,.settings-dialog,#hud,#selection-record){font-variant-numeric:tabular-nums}
+.settings-dialog #settings-status[data-state=saved]{color:#98e3c4}
+.settings-dialog #settings-status[data-state=error]{color:#ffc193}
+.settings-dialog .settings-tabs [aria-selected=true]{box-shadow:inset 0 -3px var(--race-accent)}
+.settings-dialog .setting-row output{display:inline-block;min-width:4ch;text-align:right}
+@media(prefers-reduced-motion:reduce){
+ :is(.title-screen,#front-menu,.career-screen,.pause-panel,.race-session-panel,dialog) :is(button,button::before,input,select){transition:none!important}
+}
+
+.lobby-heading h1,.career-page-heading h1{font-style:normal;line-height:1.35;letter-spacing:-.3px}
+.lobby-shell header button,.lobby-tools button,.track-briefing button,.career-screen:not(.career-driving) button:not(.career-link){min-height:44px;border-radius:4px}
+dialog.track-briefing{border-color:var(--race-line);border-top-color:var(--race-accent);background:var(--race-panel);box-shadow:var(--race-reflection)}
