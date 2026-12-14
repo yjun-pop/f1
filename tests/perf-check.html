@@ -1,0 +1,5 @@
+<div id="viewport"></div><div id="hud"></div><script type="module">
+import '/src/style.css';
+const {Game}=await import(location.search.endsWith('Before')?'/src/game/GameBefore.ts':'/src/game/Game.ts');
+window.requestAnimationFrame=()=>1;window.game=new Game(document.querySelector('#viewport'),document.querySelector('#hud'),{circuit:'monza',opponentCount:5,autoStart:true});window.ready=true;
+</script>

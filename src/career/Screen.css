@@ -17,7 +17,7 @@
 .career-sidebar nav{display:grid;gap:6px}
 .career-screen:not(.career-driving) button{font:inherit;color:inherit;border:1px solid #ffffff24;background:#ffffff05;border-radius:4px;padding:12px 18px;min-height:44px;cursor:pointer;transition:background .15s,border-color .15s}
 .career-screen:not(.career-driving) button:hover:not(:disabled){background:#ffffff0e;border-color:#ffffff65}
-.career-screen:not(.career-driving) button:disabled{opacity:.5;cursor:wait}
+.career-screen:not(.career-driving) button:disabled{opacity:.5;cursor:not-allowed}
 .career-sidebar nav button{display:flex;align-items:center;gap:12px;border:0!important;border-left:2px solid transparent!important;border-radius:0!important;background:none!important;text-align:left;padding:14px 10px!important;color:#9cabb9!important}
 .career-sidebar nav button>span{font:12px 'Barlow Condensed',sans-serif;color:#637588}
 .career-sidebar nav button>i{font-style:normal;margin-left:auto;opacity:0}
@@ -358,3 +358,5 @@ fieldset.career-offers{border:0;padding:0;margin:0;min-width:0}
 .career-preseason-feedback h3{font:700 20px/1.5 'Noto Sans KR',sans-serif;margin:7px 0}.career-preseason-feedback p{font:13px/1.7 'Noto Sans KR',sans-serif;color:#b6cbd9;margin:6px 0}.preseason-focus{margin-top:16px;padding-top:14px;border-top:1px solid #d0e0ef26}.preseason-focus strong{font:600 16px/1.6 'Noto Sans KR',sans-serif;display:block;margin-top:5px;color:#e8f5f1}
 .career-prep-context>.career-teammate,.career-prep-context>.career-preseason-feedback{margin:0}.career-prep-context .teammate-points{grid-template-columns:1fr 1fr}.career-prep-context .teammate-points>b{grid-column:1/-1;grid-row:2;text-align:center}.career-prep-context .teammate-heading{align-items:flex-start}.career-prep-context .teammate-heading>span{max-width:100px;text-align:right}
 @media(max-width:600px){.career-teammate,.career-preseason-feedback{padding:16px}.teammate-points{grid-template-columns:1fr 1fr}.teammate-points>b{grid-column:1/-1;grid-row:2;text-align:center}.teammate-heading h3{font-size:18px}.teammate-heading>span{font-size:12px}.teammate-round .teammate-heading{display:block}.teammate-recent{font-size:12px}}
+
+.career-screen[aria-busy=true] button:disabled{cursor:wait!important}

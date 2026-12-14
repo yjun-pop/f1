@@ -1,0 +1,13 @@
+// Run against a local Vite server and a Chromium remote debugging endpoint.
+import fs from 'node:fs/promises';import assert from 'node:assert/strict';
+const pages=await(await fetch((process.env.UI_CDP_URL??'http://127.0.0.1:9237')+'/json/list')).json(),ws=new WebSocket(pages.find(p=>p.type==='page').webSocketDebuggerUrl);await new Promise(r=>ws.addEventListener('open',r,{once:true}));let id=0;const pending=new Map();ws.addEventListener('message',e=>{const m=JSON.parse(e.data);if(m.id){const p=pending.get(m.id);pending.delete(m.id);m.error?p.reject(m.error):p.resolve(m.result)}});const send=(method,params={})=>new Promise((resolve,reject)=>{const n=++id;pending.set(n,{resolve,reject});ws.send(JSON.stringify({id:n,method,params}))});const ev=async expression=>{const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description??r.exceptionDetails.text);return r.result.value};const key=async key=>{await send('Input.dispatchKeyEvent',{type:'keyDown',key,code:key,windowsVirtualKeyCode:27,nativeVirtualKeyCode:27});await send('Input.dispatchKeyEvent',{type:'keyUp',key,code:key});};
+
+await send('Page.enable');await send('Emulation.setDeviceMetricsOverride',{width:800,height:450,deviceScaleFactor:1,mobile:false});
+for(const variant of ['Before','']){
+ await send('Page.navigate',{url:'http://127.0.0.1:5180/tests/perf-check.html?perf=1&v='+variant});
+ for(let i=0;i<250;i++){if(await ev('window.ready===true&&location.search.endsWith("v='+variant+'")'))break;await new Promise(r=>setTimeout(r,200))}
+ const result=await ev(`(()=>{let draws=0,matrices=0,resizes=0;const g=window.game,wrap=(obj,k,count)=>{const fn=obj[k];obj[k]=function(...args){count();return fn.apply(this,args)}};wrap(g.renderer,'render',()=>draws++);wrap(g.scene,'updateMatrixWorld',()=>matrices++);wrap(g.renderer,'setSize',()=>resizes++);
+ let now=performance.now();const frame=()=>g.frame(now+=20);g.race.state='racing';frame();frame();const live={draws,matrices};g.pause();frame();draws=0;for(let i=0;i<15;i++)frame();const idle=draws;
+ for(let i=0;i<10;i++){localStorage.setItem('apex-audio-volume',String(i/10));window.dispatchEvent(new Event('apex-settings-change'))}
+ g.resume();frame();return {live,idle,resizes,resumed:!g.paused&&draws>idle}})()`);console.log('PERF',variant||'After',JSON.stringify(result));if(!variant){assert.equal(result.idle,0);assert.equal(result.resizes,0);assert.equal(result.live.matrices,2);assert.ok(result.resumed);}
+}ws.close();

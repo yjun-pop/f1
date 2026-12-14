@@ -1,0 +1,23 @@
+name: UI and frame checks
+on:
+  push:
+    branches: [codex/ui-perf-1214]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm ci
+      - run: npm run build
+      - run: node tests/runtime-performance.mjs
+      - run: |
+          npm run dev -- --port 5180 >/tmp/vite.log 2>&1 &
+          google-chrome --headless --no-sandbox --enable-unsafe-swiftshader --use-gl=angle --use-angle=swiftshader --remote-debugging-port=9237 --user-data-dir=/tmp/uit about:blank >/tmp/ui.log 2>&1 &
+          sleep 4
+          node tests/ui-settings-browser.mjs
+          node tests/perf-check.mjs
