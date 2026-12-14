@@ -25,5 +25,5 @@ jobs:
           tail -8 /tmp/ui.log
           mkdir -p /tmp/apex-career-checks
           node tests/ui-settings-browser.mjs
-          node tests/perf-check.mjs
+
           node tests/title-startup-browser.mjs

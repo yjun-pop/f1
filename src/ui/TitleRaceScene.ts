@@ -25,7 +25,7 @@ export class TitleRaceScene {
  private sky?:THREE.DataTexture;private environment?:THREE.WebGLRenderTarget;
  private readonly p=new THREE.Vector3();private readonly t=new THREE.Vector3();private readonly n=new THREE.Vector3();
  private visibility=()=>{this.last=this.rendered=0;cancelAnimationFrame(this.raf);if(!document.hidden&&!this.stopped&&!this.reduced.matches)this.raf=requestAnimationFrame(this.animate);};
- private resize=()=>{const w=innerWidth,h=innerHeight;this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.2,Math.sqrt(1800000/(w*h)))*this.scale);this.renderer.setSize(w,h);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();if(this.host.classList.contains('has-live-race')&&(this.reduced.matches||document.querySelector('dialog[open]'))&&!this.stopped){this.pose(this.elapsed);this.render();}};
+ private resize=()=>{const w=innerWidth,h=innerHeight;this.renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.2,Math.sqrt(1800000/(w*h)))*this.scale);this.renderer.setSize(w,h,false);this.camera.aspect=w/h;this.camera.updateProjectionMatrix();if(this.host.classList.contains('has-live-race')&&(this.reduced.matches||document.querySelector('dialog[open]'))&&!this.stopped){this.pose(this.elapsed);this.render();}};
  private motion=()=>{this.last=this.rendered=0;cancelAnimationFrame(this.raf);if(this.reduced.matches)this.render();else if(!document.hidden&&!this.stopped)this.raf=requestAnimationFrame(this.animate);};
  private lost=(event:Event)=>{event.preventDefault();this.dispose();this.host.dataset.background='poster';};
  constructor(private host:HTMLElement){

@@ -38,7 +38,7 @@ assert.equal(await ev(`document.querySelector('#app').inert`),false);
 assert.equal(await ev(`document.querySelector('.title-scene').dataset.timeOfDay`),'night');
 const layouts=[];
 for(const [width,height]of[[1920,1080],[1280,720],[2560,1080],[390,844]]){
- await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await wait(100);
+ await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:false});await until(`(()=>{const r=document.querySelector('.title-race-canvas').getBoundingClientRect();return r.width===innerWidth&&r.height===innerHeight})()`,'responsive canvas');
  const layout=await ev(`(()=>{const a=document.querySelector('#title-account').getBoundingClientRect(),m=document.querySelector('.title-content nav').getBoundingClientRect(),c=document.querySelector('.title-race-canvas').getBoundingClientRect();return {width:innerWidth,height:innerHeight,inside:m.left>=0&&m.right<=innerWidth&&m.top>=a.bottom&&m.bottom<innerHeight,canvas:c.width===innerWidth&&c.height===innerHeight}})()`);
  assert.ok(layout.inside&&layout.canvas,JSON.stringify(layout));layouts.push(layout);await shot('title-'+width);
 }
