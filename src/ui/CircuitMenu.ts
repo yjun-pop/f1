@@ -127,7 +127,8 @@ export class CircuitMenu {
   }
   select(id:CircuitId){
     if(this.loading||this.failed)return;
-    this.selected=id;const circuit=circuitById(id),info=PRESENTATION[id];
+    this.selected=id;try{localStorage.setItem('apex-circuit',id);}catch{}
+    const circuit=circuitById(id),info=PRESENTATION[id];
     this.updateGallery();this.options.preview?.(id);
     this.node('selection-title').textContent=`${info.country} · ${circuit.label}`;
     this.node('conditions').innerHTML=circuit.night?'☾ <b>NIGHT · DRY</b>':'☀ <b>DRY</b>';
